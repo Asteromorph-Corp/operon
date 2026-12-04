@@ -2,7 +2,6 @@
 name = "operon"
 description = "A workflow engine for parallel, incremental scheduling of DAG-defined multiplex tasks."
 version.workspace = true
-authors.workspace = true
 license.workspace = true
 repository.workspace = true
 readme.workspace = true

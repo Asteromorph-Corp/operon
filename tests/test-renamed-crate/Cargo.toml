@@ -3,7 +3,6 @@ name = "test-renamed-crate"
 description = "Compiles a pipeline under names other than `operon`."
 version.workspace = true
 edition.workspace = true
-authors.workspace = true
 license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
