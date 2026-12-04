@@ -16,7 +16,7 @@ concurrency:
 jobs:
   bump:
     name: Bump nightly toolchain
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 

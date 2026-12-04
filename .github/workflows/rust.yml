@@ -31,7 +31,7 @@ env:
 jobs:
   fmt:
     name: fmt
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     steps:
       # Optional, uncomment if disk space pressure is observed.
       # - name: Free disk space
@@ -72,7 +72,7 @@ jobs:
 
   doc:
     name: doc / ${{ matrix.name }}
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     env:
       CARGO_REGISTRIES_KELLNR_TOKEN: ${{ secrets.KELLNR_READONLY_TOKEN }}
     needs: fmt
@@ -131,7 +131,7 @@ jobs:
 
   test:
     name: test / ${{ matrix.name }}
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     env:
       CARGO_REGISTRIES_KELLNR_TOKEN: ${{ secrets.KELLNR_READONLY_TOKEN }}
     services:
@@ -213,7 +213,7 @@ jobs:
 
   get-msrv:
     name: Get MSRV
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     outputs:
       msrv: ${{ steps.msrv.outputs.value }}
     steps:
@@ -227,7 +227,7 @@ jobs:
 
   msrv:
     name: MSRV / ${{ matrix.name }}
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     env:
       CARGO_REGISTRIES_KELLNR_TOKEN: ${{ secrets.KELLNR_READONLY_TOKEN }}
     needs: [fmt, get-msrv]
@@ -289,7 +289,7 @@ jobs:
 
   minimal-versions:
     name: Minimal versions / ${{ matrix.name }}
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     env:
       CARGO_REGISTRIES_KELLNR_TOKEN: ${{ secrets.KELLNR_READONLY_TOKEN }}
     needs: fmt
