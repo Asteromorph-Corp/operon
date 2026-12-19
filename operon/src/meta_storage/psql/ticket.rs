@@ -543,7 +543,11 @@ impl<const N: usize> std::fmt::Display for DumpTicketQuery<'_, N> {
         let schema = self.0;
         let id = self.1.id;
 
-        write!(f, "SELECT * FROM {schema}ticket_{id};")
+        write!(
+            f,
+            "SELECT * FROM {schema}{};",
+            psql_identifier("ticket", id)
+        )
     }
 }
 
