@@ -232,7 +232,11 @@ impl<const N: usize> std::fmt::Display for DumpResolutionQuery<'_, N> {
         let schema = self.0;
         let id = self.1.id;
 
-        write!(f, "SELECT * FROM {schema}dimension_{id};")
+        write!(
+            f,
+            "SELECT * FROM {schema}{};",
+            psql_identifier("dimension", id)
+        )
     }
 }
 
@@ -245,7 +249,7 @@ impl<const N: usize> std::fmt::Display for CopyInQuery<'_, N> {
         let id = self.1.id;
         let deps = self.1.deps;
 
-        write!(f, "COPY {schema}dimension_{id} (")?;
+        write!(f, "COPY {schema}{} (", psql_identifier("dimension", id))?;
         for dep in deps {
             write!(f, "{dep}, ")?;
         }
