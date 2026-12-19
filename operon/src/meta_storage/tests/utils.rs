@@ -105,7 +105,25 @@ pub(super) fn task_over_j() -> TaskMetadata<1> {
     }
 }
 
+/// A task whose ID is long enough for its Postgres table name to be hashed.
+pub(super) fn task_long() -> TaskMetadata<0> {
+    TaskMetadata {
+        id: "a_task_name_longer_than_twenty_chars",
+        dims: [],
+        spawn_dim: None,
+        priority: &[],
+    }
+}
+
 /// The dimension `alpha` spawns.
 pub(super) fn dim_i() -> DimensionMetadata<0> {
     DimensionMetadata { id: "i", deps: [] }
+}
+
+/// A dimension whose ID is long enough for its Postgres table name to be hashed.
+pub(super) fn dim_long() -> DimensionMetadata<0> {
+    DimensionMetadata {
+        id: "a_dimension_longer_than_twenty_chars",
+        deps: [],
+    }
 }

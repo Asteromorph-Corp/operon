@@ -5,13 +5,14 @@
 //! its dependency counters and status, every resolution with its bound, and — on the Postgres
 //! side — the ticket summary the counters are read back through.
 //!
-//! The Postgres leg is skipped when `POSTGRES_URI` is unset. It runs against a schema of its own,
-//! which it clears before each transfer.
+//! The Postgres legs are skipped when `POSTGRES_URI` is unset. Each runs against a schema of its
+//! own, which it clears before each transfer.
 
 use crate::meta_storage::mem::MemMetaStorage;
 use crate::meta_storage::psql::PsqlMetaStorage;
 use crate::meta_storage::tests::utils::{
-    TicketView, dim_i, psql_backend, resolution_views, task_alpha, task_beta, views,
+    TicketView, dim_i, dim_long, psql_backend, resolution_views, task_alpha, task_beta, task_long,
+    views,
 };
 use crate::meta_storage::{
     MetaBackend, MetaClientApi, MetaConnApi, MetaResolutionApi, MetaTicketApi,
@@ -20,6 +21,9 @@ use crate::schema::{Job, Resolution, Ticket};
 
 /// The schema the transfers own outright.
 const SCHEMA: &str = "operon_transfer";
+
+/// The schema the transfers over hashed table names own outright.
+const HASHED_SCHEMA: &str = "operon_transfer_hashed";
 
 /// Prepares every table this module writes to, and empties them.
 async fn init<MSto: MetaBackend>(client: MSto::Client<'_>) {
@@ -237,4 +241,82 @@ async fn psql_round_trips_through_mem() {
     transfer::<MemMetaStorage, PsqlMetaStorage>(scratch_client, psql_client).await;
 
     pretty_assertions::assert_eq!(before, snapshot::<PsqlMetaStorage>(psql_client).await);
+}
+
+/// Tables whose names are hashed to fit the Postgres identifier limit survive a dump and a load.
+#[tokio::test]
+async fn psql_round_trips_hashed_table_names() {
+    let Some(psql) = psql_backend(HASHED_SCHEMA) else {
+        eprintln!("skipping: POSTGRES_URI is not set, so there is no Postgres to transfer with");
+        return;
+    };
+
+    let conn = psql.scheduler_conn().await.expect("scheduler conn");
+    let client = conn.as_client();
+    client.init_schema().await.expect("init_schema");
+    client
+        .init_dimension_hash()
+        .await
+        .expect("init_dimension_hash");
+    client.init_ticket_hash().await.expect("init_ticket_hash");
+    let _ = client
+        .resolution(dim_long())
+        .init()
+        .await
+        .expect("resolution init");
+    client
+        .init_ticket_summary()
+        .await
+        .expect("init_ticket_summary");
+    client
+        .init_ticket_status_type()
+        .await
+        .expect("init_ticket_status_type");
+    let _ = client
+        .ticket(task_long())
+        .init()
+        .await
+        .expect("ticket init");
+
+    client
+        .resolution(dim_long())
+        .clear()
+        .await
+        .expect("resolution clear");
+    client
+        .ticket(task_long())
+        .clear()
+        .await
+        .expect("ticket clear");
+
+    let tickets = vec![Ticket::new(0)];
+    let resolutions = vec![Resolution {
+        coordinate: [],
+        ub: 3,
+    }];
+    let before = (views(&tickets), resolution_views(&resolutions));
+
+    client
+        .ticket(task_long())
+        .hydrate(tickets)
+        .await
+        .expect("ticket load");
+    client
+        .resolution(dim_long())
+        .hydrate(resolutions)
+        .await
+        .expect("resolution load");
+
+    let tickets = client
+        .ticket(task_long())
+        .dump()
+        .await
+        .expect("ticket dump");
+    let resolutions = client
+        .resolution(dim_long())
+        .dump()
+        .await
+        .expect("resolution dump");
+
+    pretty_assertions::assert_eq!(before, (views(&tickets), resolution_views(&resolutions)));
 }
